@@ -3,22 +3,33 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-primary-base: #1F0033;
-  --color-primary-dark: #0B001A;
-  --color-accent-magenta: #ff00ff;
-  --color-accent-cyan: #00ffff;
+  --color-romantic-gold: #fde68a;
+  --color-romantic-pink: #f472b6;
+  --color-romantic-purple: #a78bfa;
+  --color-romantic-ruby: #e11d48;
+  --color-love-rose: #ff4d6d;
+  --color-love-blush: #ff8fa3;
+  --color-love-deep: #590d22;
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-15px) rotate(1deg); }
+  }
 
-  @keyframes shake {
-    10%, 90% { transform: translate3d(-1px, 0, 0); }
-    20%, 80% { transform: translate3d(2px, 0, 0); }
-    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-    40%, 60% { transform: translate3d(4px, 0, 0); }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 0.3; scale: 1; }
+    50% { opacity: 0.6; scale: 1.03; }
+  }
+  
+  @keyframes aura {
+    0%, 100% { box-shadow: 0 0 20px rgba(244, 114, 182, 0.2); }
+    50% { box-shadow: 0 0 40px rgba(244, 114, 182, 0.4); }
   }
 }
 
 :root {
-  --background: #000000;
-  --foreground: #f8f8f8;
+  --background: #02020a;
+  --foreground: #fff9fb;
 }
 
 /* ── Global reset for native-app feel ── */
@@ -30,42 +41,52 @@
 
 html {
   height: 100%;
-  /* Prevent bounce scroll on iOS */
   overflow: hidden;
   overscroll-behavior: none;
 }
 
 body {
-  background: #000000;
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  /* Disable text selection for app-like feel */
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* Allow text selection in inputs */
 input, textarea {
   -webkit-user-select: text;
   user-select: text;
 }
 
-/* ── Glassmorphism utilities ── */
+/* ── Cinematic Effects ── */
 .glass {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.glass-dark {
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+.glass-romantic {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.05) 0%, rgba(167, 139, 250, 0.05) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.text-glow {
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
+.animate-float {
+  animation: float 10s ease-in-out infinite;
+}
+
+.animate-glow {
+  animation: glow 4s ease-in-out infinite;
 }
 
 /* ── Hide scrollbars ── */
@@ -77,14 +98,21 @@ input, textarea {
   display: none;
 }
 
-/* ── Smooth scrolling for chat ── */
 .smooth-scroll {
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
 }
 
-/* ── No text-size adjust on mobile ── */
+/* ── Mobile Optimization ── */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 24px);
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 12px);
 }

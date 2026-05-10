@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { Plus, Upload, Camera, X, Loader2 } from "lucide-react";
 import { Story } from "@/hooks/useStories";
+import { USERS } from "@/lib/constants";
 
 interface StoryBubble {
   userId: string;
@@ -25,8 +26,8 @@ interface StoryBubblesProps {
 }
 
 const GLOW_RING_COLORS: Record<string, string> = {
-  heli: "from-fuchsia-500 via-pink-400 to-purple-600",
-  aakash: "from-cyan-400 via-sky-500 to-blue-600",
+  [USERS.HELI]: "from-fuchsia-500 via-pink-400 to-purple-600",
+  [USERS.AAKASH]: "from-cyan-400 via-sky-500 to-blue-600",
 };
 
 export default function StoryBubbles({
@@ -101,37 +102,42 @@ export default function StoryBubbles({
         {bubbles.map((bubble) => {
           const cover = bubble.coverPhoto ?? bubble.stories[bubble.stories.length - 1]?.media_url;
           const ringGrad = ringClass(bubble.userId);
-          const glowColor = bubble.userId === "heli"
-            ? "rgba(192,100,255,0.5)"
-            : "rgba(0,180,255,0.5)";
+          const glowColor = bubble.userId === USERS.HELI
+            ? "rgba(244,114,182,0.4)"
+            : "rgba(56,189,248,0.4)";
 
           return (
             <motion.div
               key={bubble.userId}
-              whileTap={{ scale: 0.9 }}
+              whileTap={{ scale: 0.92 }}
               onClick={() => onOpen(bubble.stories, bubble.userId)}
-              className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer"
+              className="flex flex-col items-center gap-2 shrink-0 cursor-pointer"
             >
-              <div className="relative w-[58px] h-[58px]">
+              <div className="relative w-[68px] h-[68px]">
                 {/* Animated glow ring */}
                 <motion.div
-                  animate={{ opacity: [0.7, 1, 0.7], scale: [1, 1.04, 1] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                  animate={{ 
+                    rotate: [0, 360],
+                    boxShadow: [`0 0 10px ${glowColor}`, `0 0 25px ${glowColor}`, `0 0 10px ${glowColor}`]
+                  }}
+                  transition={{ 
+                    rotate: { duration: 10, repeat: Infinity, ease: "linear" },
+                    boxShadow: { duration: 3, repeat: Infinity, ease: "easeInOut" }
+                  }}
                   className={`absolute inset-0 rounded-full bg-gradient-to-tr ${ringGrad} p-[2.5px]`}
-                  style={{ boxShadow: `0 0 18px ${glowColor}, 0 0 8px ${glowColor}` }}
                 >
-                  <div className="w-full h-full rounded-full bg-[#020207] overflow-hidden border border-black/30">
+                  <div className="w-full h-full rounded-full bg-[#02020a] overflow-hidden border border-black/50">
                     {cover ? (
                       <Image
                         src={cover}
                         alt={bubble.label}
-                        width={54}
-                        height={54}
+                        width={64}
+                        height={64}
                         className="w-full h-full object-cover"
                       />
                     ) : (
                       <div
-                        className="w-full h-full flex items-center justify-center text-base font-extralight"
+                        className="w-full h-full flex items-center justify-center text-xl font-extralight"
                         style={{ color: bubble.themeColor }}
                       >
                         {bubble.label[0]}
@@ -140,17 +146,13 @@ export default function StoryBubbles({
                   </div>
                 </motion.div>
 
-                {/* Story count badge */}
-                {bubble.stories.length > 1 && (
-                  <div
-                    className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full text-[8px] flex items-center justify-center font-medium text-black"
-                    style={{ backgroundColor: bubble.themeColor, width: 16, height: 16 }}
-                  >
-                    {bubble.stories.length}
-                  </div>
-                )}
+                {/* Status indicator */}
+                <div 
+                  className="absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-[#02020a] z-10"
+                  style={{ backgroundColor: bubble.themeColor }}
+                />
               </div>
-              <span className="text-[8px] text-white/50 tracking-[0.3em] uppercase truncate max-w-[54px] text-center">
+              <span className="text-[10px] text-white/70 tracking-[0.2em] uppercase font-light">
                 {bubble.label}
               </span>
             </motion.div>

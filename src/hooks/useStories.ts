@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
+import { USERS } from "@/lib/constants";
 
 export type Story = {
   id: string;
@@ -16,7 +17,7 @@ export type Story = {
 const SEED_STORIES: Story[] = [
   {
     id: "seed-heli-1",
-    user_id: "heli",
+    user_id: USERS.HELI,
     media_url: "/photos/heli1.jpeg",
     caption: "Golden moment",
     created_at: new Date().toISOString(),
@@ -24,7 +25,7 @@ const SEED_STORIES: Story[] = [
   },
   {
     id: "seed-heli-2",
-    user_id: "heli",
+    user_id: USERS.HELI,
     media_url: "/photos/heli2.jpeg",
     caption: "Always",
     created_at: new Date().toISOString(),
@@ -32,7 +33,7 @@ const SEED_STORIES: Story[] = [
   },
   {
     id: "seed-heli-3",
-    user_id: "heli",
+    user_id: USERS.HELI,
     media_url: "/photos/heli3.jpeg",
     caption: "Our universe",
     created_at: new Date().toISOString(),
@@ -40,7 +41,7 @@ const SEED_STORIES: Story[] = [
   },
   {
     id: "seed-aakash-1",
-    user_id: "aakash",
+    user_id: USERS.AAKASH,
     media_url: "/photos/aakash1.png",
     caption: "Here",
     created_at: new Date().toISOString(),
@@ -66,7 +67,9 @@ export function useStories() {
   }, []);
 
   useEffect(() => {
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let active = true;
+    const channelName = `stories_realtime_${Math.random().toString(36).slice(2, 9)}`;
+    const channel = supabase.channel(channelName);
 
     const init = async () => {
       // Try to fetch from DB — gracefully degrade if table doesn't exist yet
@@ -76,17 +79,19 @@ export function useStories() {
         .gt("expires_at", new Date().toISOString())
         .order("created_at", { ascending: true });
 
+      if (!active) return;
+
       if (!error && data) {
         setDbAvailable(true);
         mergeStories(data as Story[]);
 
         // Subscribe to realtime inserts / deletes
-        channel = supabase
-          .channel("stories_realtime")
+        channel
           .on(
             "postgres_changes",
             { event: "INSERT", schema: "public", table: "stories" },
             (payload) => {
+              if (!active) return;
               const newStory = payload.new as Story;
               if (new Date(newStory.expires_at).getTime() > Date.now()) {
                 setStories((prev) => [...prev, newStory]);
@@ -97,6 +102,7 @@ export function useStories() {
             "postgres_changes",
             { event: "DELETE", schema: "public", table: "stories" },
             (payload) => {
+              if (!active) return;
               setStories((prev) =>
                 prev.filter((s) => s.id !== (payload.old as Story).id)
               );
@@ -104,14 +110,14 @@ export function useStories() {
           )
           .subscribe();
       }
-      // If error, seeds remain and db stays unavailable — graceful fallback
     };
 
     init();
     return () => {
-      if (channel) supabase.removeChannel(channel);
+      active = false;
+      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [supabase, mergeStories]);
 
   const uploadStory = useCallback(
     async (file: File, userId: string, caption?: string): Promise<boolean> => {
@@ -138,6 +144,7 @@ export function useStories() {
           media_url: publicUrl,
           caption,
           expires_at: expiresAt,
+          // room_id: ROOM_ID, // Adding room_id if table supports it, but ignoring for now to avoid errors if not.
         });
 
         if (insertErr) throw insertErr;

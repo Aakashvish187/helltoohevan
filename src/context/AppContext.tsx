@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, ReactNode } from "react";
+import { USERS, UserID } from "@/lib/constants";
 
 export type UserProfile = "Aakash" | "Heli" | null;
 // cinematic = post-PIN splash, plays before profileSelection
@@ -10,6 +11,7 @@ interface AppContextProps {
   appState: AppState;
   setAppState: (state: AppState) => void;
   currentUser: UserProfile;
+  currentUserId: UserID | null;
   setCurrentUser: (user: UserProfile) => void;
   unlockMain: () => void;
   unlockDecoy: () => void;
@@ -23,6 +25,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [appState, setAppState] = useState<AppState>("locked");
   const [currentUser, setCurrentUser] = useState<UserProfile>(null);
 
+  const currentUserId = currentUser === "Aakash" ? USERS.AAKASH : currentUser === "Heli" ? USERS.HELI : null;
+
   // PIN 1816 → cinematic splash → then profileSelection (splash calls setAppState("profileSelection"))
   const unlockMain = () => setAppState("cinematic");
   const unlockDecoy = () => setAppState("decoy");
@@ -33,7 +37,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider
-      value={{ appState, setAppState, currentUser, setCurrentUser, unlockMain, unlockDecoy, lockApp }}
+      value={{ 
+        appState, 
+        setAppState, 
+        currentUser, 
+        currentUserId,
+        setCurrentUser, 
+        unlockMain, 
+        unlockDecoy, 
+        lockApp 
+      }}
     >
       {children}
     </AppContext.Provider>

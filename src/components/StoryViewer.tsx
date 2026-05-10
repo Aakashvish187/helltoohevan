@@ -150,11 +150,11 @@ export default function StoryViewer({
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70 pointer-events-none" />
           {/* Emotional ambient bloom */}
           <motion.div
-            animate={{ opacity: [0.15, 0.3, 0.15] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+            animate={{ opacity: [0.2, 0.45, 0.2], scale: [1, 1.1, 1] }}
+            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: `radial-gradient(ellipse at 50% 80%, ${themeColor}30 0%, transparent 60%)`,
+              background: `radial-gradient(circle at 50% 80%, ${themeColor}40 0%, transparent 70%)`,
             }}
           />
           {/* Floating dust particles */}
@@ -202,31 +202,32 @@ export default function StoryViewer({
         </div>
 
         {/* ── Header: User info + close ── */}
-        <div className="relative z-30 flex items-center justify-between px-4 pt-3 pb-2">
-          <div className="flex items-center gap-3">
+        <div className="relative z-30 flex items-center justify-between px-6 pt-5 pb-2">
+          <div className="flex items-center gap-4">
             <div
-              className="w-9 h-9 rounded-full overflow-hidden border-2"
-              style={{ borderColor: themeColor }}
+              className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-white/20 to-white/5"
             >
-              {userPhoto ? (
-                <Image src={userPhoto} alt={userName} width={36} height={36} className="object-cover w-full h-full" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-sm font-light"
-                  style={{ background: `${themeColor}30`, color: themeColor }}>
-                  {userName[0]}
-                </div>
-              )}
+              <div className="w-full h-full rounded-full overflow-hidden border border-white/10">
+                {userPhoto ? (
+                  <Image src={userPhoto} alt={userName} width={44} height={44} className="object-cover w-full h-full" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-base font-light"
+                    style={{ background: `${themeColor}30`, color: themeColor }}>
+                    {userName[0]}
+                  </div>
+                )}
+              </div>
             </div>
             <div>
-              <p className="text-white text-sm font-light leading-none">{userName}</p>
-              <p className="text-white/40 text-[9px] tracking-widest uppercase mt-0.5">{formattedTime}</p>
+              <p className="text-white text-[15px] font-light tracking-wide leading-none">{userName}</p>
+              <p className="text-white/40 text-[10px] tracking-[0.2em] uppercase mt-1.5 font-extralight">{formattedTime}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center"
+            className="w-10 h-10 rounded-full bg-black/20 backdrop-blur-xl border border-white/5 flex items-center justify-center active:scale-90 transition-all"
           >
-            <X className="w-4 h-4 text-white" />
+            <X className="w-5 h-5 text-white/70" />
           </button>
         </div>
 
@@ -247,16 +248,21 @@ export default function StoryViewer({
 
         {/* ── Caption ── */}
         {currentStory.caption && (
-          <div className="absolute bottom-[env(safe-area-inset-bottom,24px)] bottom-6 left-0 right-0 z-30 px-6 pb-2">
-            <motion.p
+          <div className="absolute bottom-[env(safe-area-inset-bottom,40px)] bottom-12 left-0 right-0 z-30 px-8">
+            <motion.div
               key={currentStory.id + "-caption"}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              className="text-white/80 text-sm font-light tracking-wide text-center"
-              style={{ textShadow: "0 1px 8px rgba(0,0,0,0.8)" }}
+              className="text-center"
             >
-              {currentStory.caption}
-            </motion.p>
+              <p 
+                className="text-white/90 text-[16px] font-light tracking-wide leading-relaxed"
+                style={{ textShadow: "0 2px 10px rgba(0,0,0,0.5)" }}
+              >
+                {currentStory.caption}
+              </p>
+              <div className="w-8 h-[1px] bg-white/20 mx-auto mt-4" />
+            </motion.div>
           </div>
         )}
 

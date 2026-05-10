@@ -1,0 +1,8 @@
+export const USERS = {
+  AAKASH: "11111111-1111-1111-1111-111111111111",
+  HELI: "22222222-2222-2222-2222-222222222222",
+} as const;
+
+export const ROOM_ID = "33333333-3333-3333-3333-333333333333";
+
+export type UserID = typeof USERS[keyof typeof USERS];
