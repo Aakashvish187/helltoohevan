@@ -157,6 +157,10 @@ export default function MainApp() {
   };
 
   const handleStoryUpload = async (file: File) => {
+    if (!senderId) {
+      console.error("Missing senderId");
+      return;
+    }
     await uploadStory(file, senderId);
   };
 
