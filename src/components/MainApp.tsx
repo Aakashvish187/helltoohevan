@@ -156,12 +156,27 @@ export default function MainApp() {
     }
   };
 
-  const handleStoryUpload = async (file: File) => {
+  const handleStoryUpload = async (file: File, caption?: string): Promise<boolean> => {
     if (!senderId) {
-      console.error("Missing senderId");
-      return;
+      console.error("❌ Story Upload Failed: Missing senderId");
+      return false;
     }
-    await uploadStory(file, senderId);
+
+    try {
+      console.log("🚀 Starting story upload...", { fileName: file.name, senderId });
+      const success = await uploadStory(file, senderId, caption);
+      
+      if (success) {
+        console.log("✅ Story uploaded successfully");
+        return true;
+      } else {
+        console.error("❌ Story upload returned false (likely DB/Storage issue)");
+        return false;
+      }
+    } catch (err) {
+      console.error("💥 Unexpected error during story upload:", err);
+      return false;
+    }
   };
 
   const openSnap = (msg: MessageType) => {
