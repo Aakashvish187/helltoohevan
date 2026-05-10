@@ -19,15 +19,10 @@ import Image from "next/image";
 
 type MessageType = {
   id: string | number;
-  text?: string;
-  message?: string;
+  message: string;
   sender_id: string;
-  room_id?: string;
+  room_id: string;
   created_at: string;
-  type: "text" | "voice" | "snap" | "reel";
-  media_url?: string;
-  duration?: string;
-  snap_state?: "new" | "opened";
 };
 
 const VAULT_MEMORIES = [
@@ -48,7 +43,7 @@ export default function MainApp() {
   const [inputText, setInputText] = useState("");
   const [showCamera, setShowCamera] = useState(false);
   const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
-  const [activeSnap, setActiveSnap] = useState<MessageType | null>(null);
+  const [activeSnap, setActiveSnap] = useState<any | null>(null);
   const [snapTimer, setSnapTimer] = useState(5);
   const [vaultUnlocked, setVaultUnlocked] = useState(false);
   const [messages, setMessages] = useState<MessageType[]>([]);
@@ -60,7 +55,7 @@ export default function MainApp() {
   } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const senderId = currentUserId;
+  const senderId = currentUserId || ""; 
 
   const theme = {
     primary: currentUser === "Aakash" ? "#38bdf8" : "#f472b6",
@@ -69,15 +64,12 @@ export default function MainApp() {
   };
 
   // Realtime subscription: Remove server-side filter for maximum reliability
-  useRealtime(
+  useRealtime<MessageType>(
     "messages",
     undefined, 
-    (newMsg: any) => {
+    (newMsg) => {
       // Manual client-side filtering by ROOM_ID
-      if (newMsg.room_id !== ROOM_ID) {
-        console.log("⏭️ Realtime: Message from different room ignored", newMsg.room_id);
-        return;
-      }
+      if (newMsg.room_id !== ROOM_ID) return;
       
       console.log("📨 Realtime: New shared message received:", newMsg);
       setMessages((prev) => {
@@ -85,7 +77,7 @@ export default function MainApp() {
         return [...prev, newMsg];
       });
     },
-    (updatedMsg: any) => {
+    (updatedMsg) => {
       if (updatedMsg.room_id !== ROOM_ID) return;
       console.log("🔄 Realtime: Shared message updated:", updatedMsg);
       setMessages((prev) => prev.map(m => m.id === updatedMsg.id ? updatedMsg : m));
@@ -99,7 +91,9 @@ export default function MainApp() {
         .select("*")
         .eq("room_id", ROOM_ID)
         .order("created_at", { ascending: true });
-      if (!error && data) setMessages(data);
+      if (!error && data) {
+        setMessages(data as MessageType[]);
+      }
     };
     fetchMessages();
   }, [supabase]);
@@ -110,15 +104,12 @@ export default function MainApp() {
     }
   }, [messages, activeTab]);
 
-  const handleSendMessage = async (text?: string, type: MessageType["type"] = "text", mediaUrl?: string, duration?: string) => {
-    const content = text || inputText;
-    if (!content && !mediaUrl) {
-      console.log("⚠️ Cannot send empty message");
-      return;
-    }
+  const handleSendMessage = async () => {
+    const content = inputText.trim();
+    if (!content) return;
 
     if (!senderId) {
-      console.error("❌ Cannot send message: senderId is null. Current User:", currentUser);
+      console.error("❌ Cannot send message: senderId is null");
       return;
     }
 
@@ -129,28 +120,13 @@ export default function MainApp() {
     };
 
     try {
-      // Primary attempt: using sender_id (most likely)
       const { data, error } = await supabase.from("messages").insert([newMsg]).select();
-      
       if (error) {
-        console.warn("🔄 Primary insert failed, trying user_id fallback...", error.message);
-        
-        // Fallback: use user_id instead of sender_id
-        const { sender_id, ...rest } = newMsg;
-        const fallbackMsg = { ...rest, user_id: senderId };
-        const { data: d2, error: e2 } = await supabase.from("messages").insert([fallbackMsg]).select();
-        
-        if (e2) {
-          console.error("❌ All insert attempts failed:", JSON.stringify(e2, null, 2));
-          return;
-        }
-        console.log("✅ Message sent (user_id fallback):", d2);
-      } else {
-        console.log("✅ Message sent successfully:", data);
+        console.error("❌ Supabase Insert Error:", JSON.stringify(error, null, 2));
+        return;
       }
-      
+      console.log("✅ Message sent successfully:", data);
       setInputText("");
-      if (type === "snap") setShowCamera(false);
     } catch (err) {
       console.error("💥 Unexpected error during send:", err);
     }
@@ -179,26 +155,9 @@ export default function MainApp() {
     }
   };
 
-  const openSnap = (msg: MessageType) => {
-    if (msg.snap_state === "opened") return;
-    setActiveSnap(msg);
-    setSnapTimer(5);
-    const interval = setInterval(() => {
-      setSnapTimer((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          closeSnap(msg.id);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  };
-
-  const closeSnap = async (msgId: string | number) => {
-    setActiveSnap(null);
-    await supabase.from("messages").update({ snap_state: "opened" }).eq("id", msgId);
-    setMessages(prev => prev.map(m => m.id === msgId ? { ...m, snap_state: "opened" } : m));
+  const openSnap = (msg: any) => {
+    // Snaps disabled until database schema supports 'snap_state' and 'media_url'
+    console.log("Snap viewing currently disabled (schema limit):", msg.id);
   };
 
   const storyBubbles = Object.entries(grouped).map(([userId, userStories]) => ({
@@ -211,7 +170,7 @@ export default function MainApp() {
   }));
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full bg-black text-white overflow-hidden safe-pb font-sans">
+    <div className="flex flex-col h-[100dvh] w-full max-w-md mx-auto bg-black text-white overflow-hidden safe-pb font-sans relative shadow-[0_0_100px_rgba(0,0,0,1)]">
       
       {/* ── Background Gradients ── */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
@@ -286,13 +245,8 @@ export default function MainApp() {
                   </div>
                 )}
                 {messages.map((msg, idx) => {
-                  const msgSenderId = msg.sender_id || msg.user_id;
-                  const isMe = msgSenderId === senderId;
-                  const textContent = msg.message || msg.text;
+                  const isMe = msg.sender_id === senderId;
                   
-                  // Debug log for each message
-                  console.log("📝 Rendering Msg:", { id: msg.id, sender: msgSenderId, isMe, text: textContent });
-
                   return (
                     <motion.div
                       key={msg.id || idx}
@@ -300,52 +254,27 @@ export default function MainApp() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       className={`flex flex-col max-w-[85%] ${isMe ? "self-end items-end" : "self-start items-start"}`}
                     >
-                      {/* Text Message Rendering (Works even if msg.type is missing) */}
-                      {textContent && (
-                        <div
-                          className="px-4 py-3 rounded-[22px] text-[15px] leading-relaxed shadow-2xl border border-white/10 relative z-10"
-                          style={
-                            isMe
-                              ? {
-                                  background: `linear-gradient(135deg, ${theme.primary} 0%, #000 100%)`,
-                                  color: "white",
-                                  borderRadius: "22px 22px 4px 22px",
-                                  boxShadow: `0 4px 20px -5px ${theme.primary}40`,
-                                }
-                              : { 
-                                  background: "rgba(255,255,255,0.12)", 
-                                  color: "white",
-                                  borderRadius: "22px 22px 22px 4px",
-                                  backdropFilter: "blur(12px)"
-                                }
-                          }
-                        >
-                          {textContent}
-                        </div>
-                      )}
+                      <div
+                        className="px-4 py-3 rounded-[22px] text-[15px] leading-relaxed shadow-2xl border border-white/10 relative z-10"
+                        style={
+                          isMe
+                            ? {
+                                background: `linear-gradient(135deg, ${theme.primary} 0%, #000 100%)`,
+                                color: "white",
+                                borderRadius: "22px 22px 4px 22px",
+                                boxShadow: `0 4px 20px -5px ${theme.primary}40`,
+                              }
+                            : { 
+                                background: "rgba(255,255,255,0.12)", 
+                                color: "white",
+                                borderRadius: "22px 22px 22px 4px",
+                                backdropFilter: "blur(12px)"
+                              }
+                        }
+                      >
+                        {msg.message}
+                      </div>
 
-                      {/* Snap Rendering (Fallback if type is somehow present) */}
-                      {msg.type === "snap" && msg.media_url && (
-                        <div
-                          onClick={() => openSnap(msg)}
-                          className="w-44 aspect-[4/5] rounded-[28px] overflow-hidden border border-white/10 bg-white/5 cursor-pointer relative group glass-romantic"
-                        >
-                          {msg.snap_state === "new" ? (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                              <div className="h-12 w-12 rounded-full bg-white/10 flex items-center justify-center border border-white/20 animate-pulse">
-                                <ImageIcon className="h-6 w-6 text-white" />
-                              </div>
-                              <span className="text-[10px] uppercase tracking-widest text-white/60 font-light">New Memory</span>
-                            </div>
-                          ) : (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 opacity-10">
-                              <ImageIcon className="h-5 w-5" />
-                              <span className="text-[8px] uppercase tracking-widest">Seen</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      
                       <span className="text-[9px] text-white/30 mt-2 px-1 font-light tracking-[0.1em]">
                         {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>
@@ -510,8 +439,8 @@ export default function MainApp() {
         <CameraOverlay
           onClose={() => setShowCamera(false)}
           onCapture={(blob) => {
-            const url = URL.createObjectURL(blob);
-            handleSendMessage(null, "snap", url);
+            console.log("Snap captured:", blob);
+            setShowCamera(false);
           }}
           themeColor={theme.primary}
         />
@@ -522,32 +451,10 @@ export default function MainApp() {
           stories={storyViewer.stories}
           userName={storyViewer.userId === USERS.HELI ? "Heli" : "Aakash"}
           onClose={() => setStoryViewer(null)}
+          themeColor={theme.primary}
         />
       )}
 
-      <AnimatePresence>
-        {activeSnap && (
-          <motion.div
-            initial={{ opacity: 0, scale: 1.1 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.1 }}
-            className="fixed inset-0 z-[100] bg-black"
-          >
-            <div className="absolute top-12 left-0 right-0 px-6 flex justify-between items-center z-10">
-              <div className="h-1 bg-white/20 flex-1 rounded-full overflow-hidden mr-5">
-                <motion.div
-                  initial={{ width: "100%" }}
-                  animate={{ width: "0%" }}
-                  transition={{ duration: 5, ease: "linear" }}
-                  className="h-full bg-white"
-                />
-              </div>
-              <span className="text-white font-mono text-xl tabular-nums">{snapTimer}</span>
-            </div>
-            <Image src={activeSnap.media_url!} alt="Snap" fill className="object-contain" />
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {viewerPhoto && (
         <div 
