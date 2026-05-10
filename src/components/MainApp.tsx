@@ -272,7 +272,7 @@ export default function MainApp() {
                   onOpen={(s, userId) => setStoryViewer({ stories: s, userId })}
                   onUpload={handleStoryUpload}
                   uploading={uploading}
-                  currentUser={senderId}
+                  currentUser={senderId || ""}
                   themeColor={theme.primary}
                 />
               </div>
